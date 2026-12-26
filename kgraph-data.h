@@ -41,14 +41,28 @@ namespace kgraph {
             static T apply (T const *t1, T const *t2, unsigned size) {
                 using b_type = xsimd::batch<T, xsimd_arch>;
                 unsigned constexpr inc = b_type::size;
+                unsigned constexpr step = inc * 4;
+                unsigned vec4_size = size - size % step;
                 unsigned vec_size = size - size % inc;
                 unsigned i = 0;
-                b_type c = 0;
+                b_type c0 = 0;
+                b_type c1 = 0;
+                b_type c2 = 0;
+                b_type c3 = 0;
+                for (; i < vec4_size; i += step) {
+                    b_type a0 = b_type::load_aligned(t1 + i) - b_type::load_aligned(t2 + i);
+                    b_type a1 = b_type::load_aligned(t1 + i + inc) - b_type::load_aligned(t2 + i + inc);
+                    b_type a2 = b_type::load_aligned(t1 + i + 2 * inc) - b_type::load_aligned(t2 + i + 2 * inc);
+                    b_type a3 = b_type::load_aligned(t1 + i + 3 * inc) - b_type::load_aligned(t2 + i + 3 * inc);
+                    c0 = xsimd::fma(a0, a0, c0);
+                    c1 = xsimd::fma(a1, a1, c1);
+                    c2 = xsimd::fma(a2, a2, c2);
+                    c3 = xsimd::fma(a3, a3, c3);
+                }
+                b_type c = (c0 + c1) + (c2 + c3);
                 for (; i < vec_size; i += inc) {
-                    b_type a = b_type::load_aligned(t1 + i);
-                    b_type b = b_type::load_aligned(t2 + i);
-                    a -= b;
-                    c += a * a;
+                    b_type a = b_type::load_aligned(t1 + i) - b_type::load_aligned(t2 + i);
+                    c = xsimd::fma(a, a, c);
                 }
                 T acc = xsimd::reduce_add(c);
                 for (; i < size;  ++i) {
@@ -65,13 +79,23 @@ namespace kgraph {
             static T dot (T const *t1, T const *t2, unsigned size) {
                 using b_type = xsimd::batch<T, xsimd_arch>;
                 unsigned constexpr inc = b_type::size;
+                unsigned constexpr step = inc * 4;
+                unsigned vec4_size = size - size % step;
                 unsigned vec_size = size - size % inc;
                 unsigned i = 0;
-                b_type c = 0;
+                b_type c0 = 0;
+                b_type c1 = 0;
+                b_type c2 = 0;
+                b_type c3 = 0;
+                for (; i < vec4_size; i += step) {
+                    c0 = xsimd::fma(b_type::load_aligned(t1 + i), b_type::load_aligned(t2 + i), c0);
+                    c1 = xsimd::fma(b_type::load_aligned(t1 + i + inc), b_type::load_aligned(t2 + i + inc), c1);
+                    c2 = xsimd::fma(b_type::load_aligned(t1 + i + 2 * inc), b_type::load_aligned(t2 + i + 2 * inc), c2);
+                    c3 = xsimd::fma(b_type::load_aligned(t1 + i + 3 * inc), b_type::load_aligned(t2 + i + 3 * inc), c3);
+                }
+                b_type c = (c0 + c1) + (c2 + c3);
                 for (; i < vec_size; i += inc) {
-                    b_type a = b_type::load_aligned(t1 + i);
-                    b_type b = b_type::load_aligned(t2 + i);
-                    c += a * b;
+                    c = xsimd::fma(b_type::load_aligned(t1 + i), b_type::load_aligned(t2 + i), c);
                 }
                 T acc = xsimd::reduce_add(c);
                 for (; i < size;  ++i) {
@@ -87,12 +111,28 @@ namespace kgraph {
             static float norm2 (T const *t1, unsigned size) {
                 using b_type = xsimd::batch<T, xsimd_arch>;
                 unsigned constexpr inc = b_type::size;
+                unsigned constexpr step = inc * 4;
+                unsigned vec4_size = size - size % step;
                 unsigned vec_size = size - size % inc;
                 unsigned i = 0;
-                b_type c = 0;
+                b_type c0 = 0;
+                b_type c1 = 0;
+                b_type c2 = 0;
+                b_type c3 = 0;
+                for (; i < vec4_size; i += step) {
+                    b_type a0 = b_type::load_aligned(t1 + i);
+                    b_type a1 = b_type::load_aligned(t1 + i + inc);
+                    b_type a2 = b_type::load_aligned(t1 + i + 2 * inc);
+                    b_type a3 = b_type::load_aligned(t1 + i + 3 * inc);
+                    c0 = xsimd::fma(a0, a0, c0);
+                    c1 = xsimd::fma(a1, a1, c1);
+                    c2 = xsimd::fma(a2, a2, c2);
+                    c3 = xsimd::fma(a3, a3, c3);
+                }
+                b_type c = (c0 + c1) + (c2 + c3);
                 for (; i < vec_size; i += inc) {
                     b_type a = b_type::load_aligned(t1 + i);
-                    c += a * a;
+                    c = xsimd::fma(a, a, c);
                 }
                 T acc = xsimd::reduce_add(c);
                 for (; i < size;  ++i) {
