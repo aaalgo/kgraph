@@ -3,6 +3,12 @@ KGraph: A Library for Approximate Nearest Neighbor Search
 
 # Change Log
 
+**SIFT1M graph construction benchmark** — We compared construction time and
+Recall@100 across release builds before Boost removal, after Boost
+removal, and after the top-K update counting fix in
+[`6e9b216fd9`](https://github.com/aaalgo/kgraph/commit/6e9b216fd9c4de7428f471e017f134a11b378730).
+See the [benchmark report](benchmark/README.md) for Fast and Medium results.
+
 **Boost removal complete** — The C++ library, command-line tools, and Python
 bindings now build with C++17 and require no Boost headers or libraries.
 The tools use CLI11 for argument parsing and [tqdm-cpp](https://github.com/mraggi/tqdm-cpp)

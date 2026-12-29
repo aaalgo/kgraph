@@ -2,6 +2,7 @@
 #include <fstream>
 #include <vector>
 #include <algorithm>
+#include <random>
 #include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
@@ -31,7 +32,7 @@ int main (int argc, char *argv[]) {
 
     vector<unsigned> idx(data.size());
     for (unsigned i = 0; i < idx.size(); ++i) idx[i] = i;
-    random_shuffle(idx.begin(), idx.end());
+    std::shuffle(idx.begin(), idx.end(), std::mt19937{});
 
     for (unsigned i = 0; i < test.size(); ++i) {
         copy(data[idx[i]], data[idx[i]] + data.dim(), test[i]);

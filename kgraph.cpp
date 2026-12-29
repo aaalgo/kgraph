@@ -261,7 +261,7 @@ namespace kgraph {
         return L;
     }
 
-    void GenerateControl (IndexOracle const &oracle, unsigned C, unsigned K, vector<Control> *pcontrols) {
+    void GenerateControl (IndexOracle const &oracle, unsigned C, unsigned K, mt19937 &rng, vector<Control> *pcontrols) {
         vector<Control> controls(C);
         {
             vector<unsigned> index(oracle.size());
@@ -269,7 +269,7 @@ namespace kgraph {
             for (unsigned &v: index) {
                 v = i++;
             }
-            random_shuffle(index.begin(), index.end());
+            std::shuffle(index.begin(), index.end(), rng);
 #pragma omp parallel for
             for (unsigned i = 0; i < C; ++i) {
                 controls[i].id = index[i];
@@ -837,7 +837,7 @@ namespace kgraph {
             }
             n_comps += cc;
         }
-        void update () {
+        void update (mt19937 &rng) {
             unsigned N = oracle.size();
             for (auto &nhood: nhoods) {
                 nhood.nn_new.clear();
@@ -894,12 +894,12 @@ namespace kgraph {
                 auto &rnn_new = nhoods[i].rnn_new;
                 auto &rnn_old = nhoods[i].rnn_old;
                 if (params.R && (rnn_new.size() > params.R)) {
-                    random_shuffle(rnn_new.begin(), rnn_new.end());
+                    std::shuffle(rnn_new.begin(), rnn_new.end(), rng);
                     rnn_new.resize(params.R);
                 }
                 nn_new.insert(nn_new.end(), rnn_new.begin(), rnn_new.end());
                 if (params.R && (rnn_old.size() > params.R)) {
-                    random_shuffle(rnn_old.begin(), rnn_old.end());
+                    std::shuffle(rnn_old.begin(), rnn_old.end(), rng);
                     rnn_old.resize(params.R);
                 }
                 nn_old.insert(nn_old.end(), rnn_old.begin(), rnn_old.end());
@@ -930,7 +930,8 @@ public:
 
             vector<Control> controls;
             if (verbosity > 0) cerr << "Generating control..." << endl;
-            GenerateControl(oracle, params.controls, params.K, &controls);
+            mt19937 rng(params.seed);
+            GenerateControl(oracle, params.controls, params.K, rng, &controls);
             if (verbosity > 0) cerr << "Initializing..." << endl;
             // initialize nhoods
             init();
@@ -988,7 +989,7 @@ public:
                     info.stop_condition = IndexInfo::RECALL;
                     break;
                 }
-                update();
+                update(rng);
             }
             M.resize(N);
             graph.resize(N);
