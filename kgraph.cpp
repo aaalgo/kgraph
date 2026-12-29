@@ -21,7 +21,6 @@ static char const *kgraph_version = STRINGIFY(KGRAPH_VERSION) "-" STRINGIFY(KGRA
 #include <random>
 #include <algorithm>
 #include <boost/timer/timer.hpp>
-#include <boost/dynamic_bitset.hpp>
 #include <boost/accumulators/accumulators.hpp>
 #include <boost/accumulators/statistics/stats.hpp>
 #include <boost/accumulators/statistics/mean.hpp>
@@ -433,9 +432,7 @@ namespace kgraph {
             }
             vector<NeighborX> knn(params.K + params.P +1);
             vector<NeighborX> results;
-            // flags access is totally random, so use small block to avoid
-            // extra memory access
-            boost::dynamic_bitset<> flags(graph.size(), false);
+            std::vector<bool> flags(graph.size(), false);
 
             if (params.init && params.T > 1) {
                 throw runtime_error("when init > 0, T must be 1.");
