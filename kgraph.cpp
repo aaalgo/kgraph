@@ -830,7 +830,7 @@ namespace kgraph {
                         unsigned r;
                         r = nhoods[i].parallel_try_insert(j, dist);
                         if (r < params.K) ++uu;
-                        nhoods[j].parallel_try_insert(i, dist);
+                        r = nhoods[j].parallel_try_insert(i, dist);
                         if (r < params.K) ++uu;
                 });
                 nhoods[n].found = uu > 0;
