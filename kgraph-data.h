@@ -7,7 +7,6 @@
 #include <vector>
 #include <fstream>
 #include <stdexcept>
-#include <boost/assert.hpp>
 #include <xsimd/xsimd.hpp>
 
 
@@ -207,7 +206,7 @@ namespace kgraph {
         void save_lshkit (std::string const &path) {
             std::ofstream os(path.c_str(), std::ios::binary);
             unsigned header[3];
-            assert(sizeof header == 3*4);
+            static_assert(sizeof header == 12, "LSHKIT headers must be 12 bytes");
             header[0] = sizeof(T);
             header[1] = row;
             header[2] = col;

@@ -68,9 +68,9 @@ int main (int argc, char *argv[]) {
     query.load_lshkit(query_path);
     if (init_path.size()) {
         result.load_lshkit(init_path);
-        BOOST_VERIFY(result.size() == query.size());
+        CHECK(result.size() == query.size());
         init = result.dim();
-        BOOST_VERIFY(init >= K);
+        CHECK(init >= K);
     }
     if (l2norm) {
         cerr << "L2-normalizing data..." << endl;
@@ -127,8 +127,8 @@ int main (int argc, char *argv[]) {
     if (eval_path.size()) {
         Matrix<unsigned> gs;
         gs.load_lshkit(eval_path);
-        BOOST_VERIFY(gs.dim() >= K);
-        BOOST_VERIFY(gs.size() >= query.size());
+        CHECK(gs.dim() >= K);
+        CHECK(gs.size() >= query.size());
         kgraph::Matrix<float> gs_dist(query.size(), K);
         kgraph::Matrix<float> result_dist(query.size(), K);
 #pragma omp parallel for

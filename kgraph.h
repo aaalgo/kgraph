@@ -8,7 +8,17 @@
 #ifndef WDONG_KGRAPH
 #define WDONG_KGRAPH
 
+#include <cstdlib>
+#include <iostream>
 #include <stdexcept>
+
+#define CHECK(x) do {                                                       \
+    if (!(x)) {                                                             \
+        std::cerr << __FILE__ << ':' << __LINE__ << ' ' << __func__         \
+                  << " assertion failed: " << #x << std::endl;              \
+        std::abort();                                                       \
+    }                                                                       \
+} while (0)
 
 namespace kgraph {
     static unsigned const default_iterations =  30;

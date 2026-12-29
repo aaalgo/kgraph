@@ -52,8 +52,8 @@ int main (int argc, char *argv[]) {
         ifstream is(data_path.c_str(), ios::binary);
         unsigned header[LSHKIT_HEADER]; /* entry size, row, col */
         is.read((char *)header, sizeof header);
-        BOOST_VERIFY(is);
-        BOOST_VERIFY(header[0] == sizeof(value_type));
+        CHECK(is);
+        CHECK(header[0] == sizeof(value_type));
         is.close();
         D = header[2];
         skip = LSHKIT_HEADER * sizeof(unsigned);

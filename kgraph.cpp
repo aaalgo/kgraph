@@ -28,7 +28,6 @@ static char const *kgraph_version = STRINGIFY(KGRAPH_VERSION) "-" STRINGIFY(KGRA
 #include <boost/accumulators/statistics/stats.hpp>
 #include <boost/accumulators/statistics/mean.hpp>
 #include <boost/accumulators/statistics/moment.hpp>
-#include <boost/assert.hpp>
 #include "kgraph.h"
 
 namespace kgraph {
@@ -507,14 +506,13 @@ namespace kgraph {
                     auto const &neighbors = graph[e.id];
                     for (unsigned m = beginM; m < endM; ++m) {
                         unsigned id = neighbors[m].id;
-                        //BOOST_VERIFY(id < graph.size());
                         if (flags[id]) continue;
                         flags[id] = true;
                         ++n_comps;
                         float dist = oracle(id);
                         NeighborX nn(id, dist);
                         unsigned r = UpdateKnnList(&knn[0], L, nn);
-                        BOOST_VERIFY(r <= L);
+                        CHECK(r <= L);
                         //if (r > L) continue;
                         if (L + 1 < knn.size()) ++L;
                         if (r < L) {
@@ -619,13 +617,13 @@ namespace kgraph {
             for (unsigned i = 0; i < todo.size(); ++i) todo[i] = i;
             vector<unsigned> new_todo(graph.size());
             for (unsigned l = 0; todo.size(); ++l) {
-                BOOST_VERIFY(l <= L);
+                CHECK(l <= L);
                 new_todo.clear();
                 for (unsigned i: todo) {
                     if (l >= M[i]) continue;
                     new_todo.push_back(i);
                     auto &v = graph[i];
-                    BOOST_VERIFY(l < v.size());
+                    CHECK(l < v.size());
                     if (v[l].flag) continue; // we have visited this one already
                     v[l].flag = true;        // now we have seen this one
                     unsigned T;
@@ -850,7 +848,7 @@ namespace kgraph {
                     }
                     nhood.M = l;
                 }
-                BOOST_VERIFY(nhood.M > 0);
+                CHECK(nhood.M > 0);
                 nhood.radiusM = nhood.pool[nhood.M-1].dist;
             }
 #pragma omp parallel for

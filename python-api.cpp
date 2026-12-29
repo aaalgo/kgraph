@@ -133,7 +133,7 @@ public:
     void blasQuery (MATRIX_TYPE const &q_proxy,
             unsigned K, float epsilon,
             kgraph::MatrixProxy<unsigned, 1> *ids, kgraph::MatrixProxy<float, 1> *dists) const {
-        BOOST_VERIFY(dists);
+        CHECK(dists);
         static unsigned constexpr BLOCK_SIZE = 1024;
         unsigned block = BLOCK_SIZE;
         if (block < K) {
@@ -142,7 +142,7 @@ public:
         if (block >= proxy.size()) {
             block = proxy.size();
         }
-        BOOST_VERIFY(block >= K);
+        CHECK(block >= K);
         kgraph::Matrix<DATA_TYPE> dot(q_proxy.size(), block);
 
         vector<float> qn2s(q_proxy.size());

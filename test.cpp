@@ -89,8 +89,8 @@ int main (int argc, char *argv[]) {
     if (eval_path.size()) {
         Matrix<unsigned> gs;
         gs.load_lshkit(eval_path);
-        BOOST_VERIFY(gs.dim() >= K);
-        BOOST_VERIFY(gs.size() >= query.size());
+        CHECK(gs.dim() >= K);
+        CHECK(gs.size() >= query.size());
         kgraph::Matrix<float> gs_dist(query.size(), K);
         kgraph::Matrix<float> result_dist(query.size(), K);
 #pragma omp parallel for
