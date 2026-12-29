@@ -12,9 +12,7 @@
 #include <cctype>
 #include <type_traits>
 #include <iostream>
-#define timer timer_for_boost_progress_t
-#include <boost/progress.hpp>
-#undef timer
+#include <boost/timer/progress_display.hpp>
 #include <boost/timer/timer.hpp>
 #include <boost/program_options.hpp>
 #include <kgraph.h>
@@ -108,7 +106,7 @@ int main (int argc, char *argv[]) {
     float time = 0;
     if (vm.count("linear")) {
         result.resize(query.size(), K);
-        boost::progress_display progress(query.size(), cerr);
+        boost::timer::progress_display progress(query.size(), cerr);
         {   // to ensure auto_cpu_timer destruct before "time" computation
             boost::timer::auto_cpu_timer timer;
 #pragma omp parallel for
@@ -133,7 +131,7 @@ int main (int argc, char *argv[]) {
         KGraph *kgraph = KGraph::create();
         kgraph->load(index_path.c_str());
         cerr << "Searching..." << endl;
-        boost::progress_display progress(query.size(), cerr);
+        boost::timer::progress_display progress(query.size(), cerr);
         {
             boost::timer::auto_cpu_timer timer;
 #pragma omp parallel for reduction(+:cost)

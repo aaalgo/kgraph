@@ -4,9 +4,9 @@ OPT=-O3
 OPENMP=-fopenmp
 VERSION=$(shell git describe --always)
 BUILD_INFO=-DKGRAPH_VERSION=$(VERSION) -DKGRAPH_BUILD_ID=$(BUILD_ID) -DKGRAPH_BUILD_NUMBER=$(BUILD_NUMBER)
-CXXFLAGS+=$(BUILD_INFO) -fPIC -Wall -g -std=c++11 -I. $(OPENMP) $(OPT) $(ARCH) 
+CXXFLAGS+=$(BUILD_INFO) -fPIC -Wall -g -std=c++11 -I. -I3rd/xsimd/include $(OPENMP) $(OPT) $(ARCH)
 LDFLAGS+=$(OPENMP) -static
-LDLIBS+=-lboost_timer -lboost_chrono -lboost_system -lboost_program_options -lgomp -lm -lrt
+LDLIBS+=-lboost_timer -lboost_chrono -lboost_program_options -lgomp -lm -lrt
 #FLANN_LIBS+=-lflann_cpp_s -lflann_s
 NABO_LIBS+=-lnabo
 
@@ -20,26 +20,25 @@ EXTRA_PROGS=test
 #FLANN_PROGS=flann_index flann_search
 #NABO_PROGS=nabo_search
 
-all:	libkgraph.a libkgraph.so $(PROGS) python $(EXTRA_PROGS)
+all:	libkgraph.a libkgraph.so $(PROGS) $(EXTRA_PROGS)
 	echo $(BUILD_INFO)
 
 flann:	$(FANN_PROGS)
 
 deps-ubuntu:
-	apt-get install -y libboost-timer-dev libboost-chrono-dev libboost-program-options-dev libboost-system-dev libboost-python-dev python-numpy
+	apt-get install -y libboost-timer-dev libboost-chrono-dev libboost-program-options-dev
 
 RELEASE=kgraph-release
 RELEASE_SRC=Makefile LICENSE kgraph.h kgraph-data.h index.cpp prune.cpp search.cpp
 RELEASE_BIN=libkgraph.a libkgraph.so $(PROGS) #$(FLANN_PROGS)
 
 python:
-	make -C python
+	python3 setup.py build_ext --inplace
 
 install:	
 	mkdir -p /usr/local/bin /usr/local/lib /usr/local/include
 	cp libkgraph.so /usr/local/lib
 	cp $(HEADERS) /usr/local/include
-	make -C python install
 	ldconfig
 
 release:	all
