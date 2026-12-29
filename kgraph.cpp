@@ -22,19 +22,15 @@ static char const *kgraph_version = STRINGIFY(KGRAPH_VERSION) "-" STRINGIFY(KGRA
 #include <algorithm>
 #include <atomic>
 #include <ctime>
+#include <limits>
+#include <vector>
 #include <thread>
 #include "kgraph-timer.h"
-#include <boost/accumulators/accumulators.hpp>
-#include <boost/accumulators/statistics/stats.hpp>
-#include <boost/accumulators/statistics/mean.hpp>
-#include <boost/accumulators/statistics/moment.hpp>
 #include "kgraph.h"
 
 namespace kgraph {
 
     using namespace std;
-    using namespace boost;
-    using namespace boost::accumulators;
 
     unsigned verbosity = default_verbosity;
 
@@ -714,6 +710,22 @@ namespace kgraph {
     };
 
     class KGraphConstructor: public KGraphImpl {
+        class Mean {
+            float sum = 0;
+            std::size_t count = 0;
+
+        public:
+            void add(float sample) {
+                sum += sample;
+                ++count;
+            }
+
+            float value() const {
+                // With no control points, recall must not trigger early stopping.
+                return count ? sum / count : std::numeric_limits<float>::quiet_NaN();
+            }
+        };
+
         // The neighborhood structure maintains a pool of near neighbors of an object.
         // The neighbors are stored in the pool.  "n" (<="params.L") is the number of valid entries
         // in the pool, with the beginning "k" (<="n") entries sorted.
@@ -938,28 +950,23 @@ public:
                 join();
                 {
                     info.cost = n_comps / total;
-                    accumulator_set<float, stats<tag::mean>> one_exact;
-                    accumulator_set<float, stats<tag::mean>> one_approx;
-                    accumulator_set<float, stats<tag::mean>> one_recall;
-                    accumulator_set<float, stats<tag::mean>> recall;
-                    accumulator_set<float, stats<tag::mean>> accuracy;
-                    accumulator_set<float, stats<tag::mean>> M;
-                    accumulator_set<float, stats<tag::mean>> delta;
+                    Mean one_exact, one_approx, one_recall;
+                    Mean recall, accuracy, M, delta;
                     for (auto const &nhood: nhoods) {
-                        M(nhood.M);
-                        delta(EvaluateDelta(nhood.pool, params.K));
+                        M.add(nhood.M);
+                        delta.add(EvaluateDelta(nhood.pool, params.K));
                     }
                     for (auto const &c: controls) {
-                        one_approx(nhoods[c.id].pool[0].dist);
-                        one_exact(c.neighbors[0].dist);
-                        one_recall(EvaluateOneRecall(nhoods[c.id].pool, c.neighbors));
-                        recall(EvaluateRecall(nhoods[c.id].pool, c.neighbors));
-                        accuracy(EvaluateAccuracy(nhoods[c.id].pool, c.neighbors));
+                        one_approx.add(nhoods[c.id].pool[0].dist);
+                        one_exact.add(c.neighbors[0].dist);
+                        one_recall.add(EvaluateOneRecall(nhoods[c.id].pool, c.neighbors));
+                        recall.add(EvaluateRecall(nhoods[c.id].pool, c.neighbors));
+                        accuracy.add(EvaluateAccuracy(nhoods[c.id].pool, c.neighbors));
                     }
-                    info.delta = mean(delta);
-                    info.recall = mean(recall);
-                    info.accuracy = mean(accuracy);
-                    info.M = mean(M);
+                    info.delta = delta.value();
+                    info.recall = recall.value();
+                    info.accuracy = accuracy.value();
+                    info.M = M.value();
                     if (verbosity > 0) {
                         cerr << "iteration: " << info.iterations
                              << " recall: " << info.recall
@@ -968,8 +975,8 @@ public:
                              << " M: " << info.M
                              << " delta: " << info.delta
                              << " time: " << timer.seconds()
-                             << " one-recall: " << mean(one_recall)
-                             << " one-ratio: " << mean(one_approx) / mean(one_exact)
+                             << " one-recall: " << one_recall.value()
+                             << " one-ratio: " << one_approx.value() / one_exact.value()
                              << endl;
                     }
                 }
