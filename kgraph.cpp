@@ -20,12 +20,15 @@ static char const *kgraph_version = STRINGIFY(KGRAPH_VERSION) "-" STRINGIFY(KGRA
 #include <fstream>
 #include <random>
 #include <algorithm>
+#include <atomic>
+#include <ctime>
+#include <thread>
 #include "kgraph-timer.h"
 #include <boost/accumulators/accumulators.hpp>
 #include <boost/accumulators/statistics/stats.hpp>
 #include <boost/accumulators/statistics/mean.hpp>
 #include <boost/accumulators/statistics/moment.hpp>
-#include "boost/smart_ptr/detail/spinlock.hpp"
+#include <boost/assert.hpp>
 #include "kgraph.h"
 
 namespace kgraph {
@@ -36,8 +39,21 @@ namespace kgraph {
 
     unsigned verbosity = default_verbosity;
 
-    typedef boost::detail::spinlock Lock;
-    typedef std::lock_guard<Lock> LockGuard;
+    class SpinLock {
+        std::atomic_flag held = ATOMIC_FLAG_INIT;
+
+    public:
+        void lock() noexcept {
+            while (held.test_and_set(std::memory_order_acquire)) {
+                std::this_thread::yield();
+            }
+        }
+
+        void unlock() noexcept {
+            held.clear(std::memory_order_release);
+        }
+    };
+    typedef std::lock_guard<SpinLock> LockGuard;
 
     // generate size distinct random numbers < N
     template <typename RNG>
@@ -704,8 +720,9 @@ namespace kgraph {
         // The neighbors are stored in the pool.  "n" (<="params.L") is the number of valid entries
         // in the pool, with the beginning "k" (<="n") entries sorted.
         struct Nhood { // neighborhood
-            Lock lock;
-            float radius;   // distance of interesting range
+            SpinLock lock;
+            // Readers can reject distant candidates before locking the pool.
+            std::atomic<float> radius;
             float radiusM;
             Neighbors pool;
             unsigned L;     // # valid items in the pool,  L + 1 <= pool.size()
@@ -718,7 +735,7 @@ namespace kgraph {
 
             // only non-readonly method which is supposed to be called in parallel
             unsigned parallel_try_insert (unsigned id, float dist) {
-                if (dist > radius) return pool.size();
+                if (dist > radius.load(std::memory_order_relaxed)) return pool.size();
                 LockGuard guard(lock);
                 unsigned l = UpdateKnnList(&pool[0], L, Neighbor(id, dist, true));
                 if (l <= L) { // inserted
@@ -726,7 +743,7 @@ namespace kgraph {
                         ++L;
                     }
                     else {
-                        radius = pool[L-1].dist;
+                        radius.store(pool[L-1].dist, std::memory_order_relaxed);
                     }
                 }
                 return l;
@@ -761,7 +778,7 @@ namespace kgraph {
             for (auto &nhood: nhoods) {
                 nhood.nn_new.resize(params.S * 2);
                 nhood.pool.resize(params.L+1);
-                nhood.radius = numeric_limits<float>::max();
+                nhood.radius.store(numeric_limits<float>::max(), std::memory_order_relaxed);
             }
 #pragma omp parallel
             {
@@ -817,7 +834,7 @@ namespace kgraph {
                 nhood.nn_old.clear();
                 nhood.rnn_new.clear();
                 nhood.rnn_old.clear();
-                nhood.radius = nhood.pool.back().dist;
+                nhood.radius.store(nhood.pool.back().dist, std::memory_order_relaxed);
             }
             //!!! compute radius2
 #pragma omp parallel for
