@@ -2,7 +2,7 @@ CC=g++
 ARCH=-msse2
 OPT=-O3
 OPENMP=-fopenmp
-CXXFLAGS+=-g -std=c++11 -I.. $(OPENMP) $(OPT) $(ARCH)
+CXXFLAGS+=-g -std=c++17 -I.. $(OPENMP) $(OPT) $(ARCH)
 LDFLAGS+=$(OPENMP) 
 LDLIBS+=-lflann_cpp_s -lflann_s -lm -lrt
 

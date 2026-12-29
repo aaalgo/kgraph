@@ -3,6 +3,11 @@ KGraph: A Library for Approximate Nearest Neighbor Search
 
 # Change Log
 
+**Boost removal complete** — The C++ library, command-line tools, and Python
+bindings now build with C++17 and require no Boost headers or libraries.
+The tools use CLI11 for argument parsing and [tqdm-cpp](https://github.com/mraggi/tqdm-cpp)
+for search progress. Both libraries are bundled in `3rd/`.
+
 **Boost compatibility on Ubuntu** — Commit [`7cce984`](https://github.com/aaalgo/kgraph/commit/7cce984df9011ce73c1f2a94f62f3a7d192c85bf)
 fixed build failures with Boost 1.90 on recent Ubuntu releases. Both CMake
 and `Makefile.plain` builds were verified on Ubuntu 26.04.1 LTS.
@@ -36,8 +41,8 @@ and Angular distances on rows of NumPy matrices.
 
 # Building and Installation
 
-KGraph depends on a recent version of GCC with C++11 support, cmake
-and the Boost library.  The package can be built and installed with
+Use GCC with C++17 and OpenMP support and CMake 3.10 or later.
+Build and install with
 ```sh
 cmake -DCMAKE_BUILD_TYPE=release .
 make

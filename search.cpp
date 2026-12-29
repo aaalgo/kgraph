@@ -12,7 +12,7 @@
 #include <cctype>
 #include <type_traits>
 #include <iostream>
-#include <boost/timer/progress_display.hpp>
+#include <tqdm.hpp>
 #include "kgraph-timer.h"
 #include <CLI/CLI.hpp>
 #include <kgraph.h>
@@ -81,15 +81,22 @@ int main (int argc, char *argv[]) {
     float recall = 0;
     float cost = 0;
     double time = 0;
+    tq::progress_bar progress;
+    unsigned completed = 0;
+    auto query_done = [&]() {
+#pragma omp critical(search_progress)
+        {
+            progress.update(static_cast<double>(++completed) / query.size());
+        }
+    };
+
     if (linear) {
         result.resize(query.size(), K);
-        boost::timer::progress_display progress(query.size(), cerr);
         WallTimer timer;
 #pragma omp parallel for
         for (unsigned i = 0; i < query.size(); ++i) {
             oracle.query(query[i]).search(K, default_epsilon, result[i]);
-#pragma omp critical
-            ++progress;
+            query_done();
         }
         time = timer.seconds();
         cost = 1.0;
@@ -106,14 +113,13 @@ int main (int argc, char *argv[]) {
         KGraph *kgraph = KGraph::create();
         kgraph->load(index_path.c_str());
         cerr << "Searching..." << endl;
-        boost::timer::progress_display progress(query.size(), cerr);
+        progress.restart();
         WallTimer timer;
 #pragma omp parallel for reduction(+:cost)
         for (unsigned i = 0; i < query.size(); ++i) {
             KGraph::SearchInfo info;
             kgraph->search(oracle.query(query[i]), params, result[i], &info);
-#pragma omp critical
-            ++progress;
+            query_done();
             cost += info.cost;
         }
         time = timer.seconds();
@@ -121,6 +127,7 @@ int main (int argc, char *argv[]) {
         //cerr << "Cost: " << cost << endl;
         delete kgraph;
     }
+    cerr << '\n';
     if (output_path.size()) {
         result.save_lshkit(output_path);
     }
