@@ -10,7 +10,7 @@ if (OPENMP_FOUND)
     set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
 endif()
 
-find_package(Boost CONFIG REQUIRED COMPONENTS timer program_options)
+find_package(Boost CONFIG REQUIRED COMPONENTS timer)
 
 set(LIB_SRC kgraph.cpp)
 include_directories(${KGRAPH_SOURCE_DIR} ${KGRAPH_SOURCE_DIR}/3rd/xsimd/include)
@@ -24,7 +24,7 @@ add_executable(search search.cpp)
 set(TOOLS index search)
 foreach(TOOL ${TOOLS})
 	target_include_directories(${TOOL} PRIVATE "${KGRAPH_SOURCE_DIR}/3rd/CLI11/include")
-	target_link_libraries(${TOOL} kgrapha Boost::program_options rt)
+	target_link_libraries(${TOOL} kgrapha rt)
 endforeach(TOOL)
 install (FILES kgraph.h kgraph-data.h DESTINATION include) 
 install (TARGETS kgraph kgrapha

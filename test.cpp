@@ -12,48 +12,30 @@
 #include <type_traits>
 #include <iostream>
 #include <boost/timer/timer.hpp>
-#include <boost/program_options.hpp>
+#include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
 
 using namespace std;
-using namespace boost;
 using namespace kgraph;
-namespace po = boost::program_options; 
-
 typedef KGRAPH_VALUE_TYPE value_type;
 
 int main (int argc, char *argv[]) {
     string input_path;
     string query_path;
-    string output_path;
     string eval_path;
-    unsigned K, P;
+    unsigned K = default_K, P = default_P;
 
-    po::options_description desc_visible("General options");
-    desc_visible.add_options()
-    ("help,h", "produce help message.")
-    ("data", po::value(&input_path), "input path")
-    ("query", po::value(&query_path), "query path")
-    ("eval", po::value(&eval_path), "eval path")
-    (",K", po::value(&K)->default_value(default_K), "")
-    (",P", po::value(&P)->default_value(default_P), "")
-    ;
+    CLI::App app{"Build and test a KGraph index"};
+    app.add_option("data,--data", input_path, "Input data path");
+    app.add_option("query,--query", query_path, "Query path");
+    app.add_option("--eval", eval_path, "Ground truth path");
+    app.add_option("-K", K, "Number of nearest neighbors")->capture_default_str();
+    app.add_option("-P", P, "Search pool size")->capture_default_str();
+    CLI11_PARSE(app, argc, argv);
 
-    po::options_description desc("Allowed options");
-    desc.add(desc_visible);
-
-    po::positional_options_description p;
-    p.add("data", 1);
-    p.add("query", 1);
-
-    po::variables_map vm; 
-    po::store(po::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
-    po::notify(vm); 
-
-    if (vm.count("help") || vm.count("data") == 0 || vm.count("query") == 0) {
-        cout << "search <data> <index> <query> [output]" << endl;
-        cout << desc_visible << endl;
+    if (input_path.empty() || query_path.empty()) {
+        cout << app.help();
         return 0;
     }
 

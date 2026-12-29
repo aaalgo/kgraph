@@ -2,7 +2,7 @@
 #include <fstream>
 #include <vector>
 #include <algorithm>
-#include <boost/program_options.hpp>
+#include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
 
@@ -11,24 +11,16 @@ using namespace std;
 int main (int argc, char *argv[]) {
     string data_file;
     string postfix;
-    unsigned Q;
+    unsigned Q = 1000;
 
-    namespace po = boost::program_options; 
-    po::options_description desc("Allowed options");
-    desc.add_options()
-        ("help,h", "produce help message.")
-        ("data,D", po::value(&data_file), "data file")
-        (",Q", po::value(&Q)->default_value(1000), "")
-        (",O", po::value(&postfix), "")
-        ;
+    CLI::App app{"Split a dataset into training and query files"};
+    app.add_option("-D,--data", data_file, "Input data path");
+    app.add_option("-Q", Q, "Number of queries")->capture_default_str();
+    app.add_option("-O", postfix, "Output file prefix");
+    CLI11_PARSE(app, argc, argv);
 
-    po::variables_map vm;
-    po::store(po::parse_command_line(argc, argv, desc), vm);
-    po::notify(vm); 
-
-    if (vm.count("help") || (vm.count("data") < 1))
-    {
-        cout << desc;
+    if (data_file.empty()) {
+        cout << app.help();
         return 0;
     }
 

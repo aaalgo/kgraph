@@ -13,18 +13,13 @@
 #include <iostream>
 #include <type_traits>
 #include <boost/timer/timer.hpp>
-//#include <boost/tr1/random.hpp>
-#include <boost/format.hpp>
-#include <boost/program_options.hpp>
+#include <CLI/CLI.hpp>
 #include "kgraph.h"
 #include "kgraph-data.h"
 
 using namespace std;
-using namespace boost;
 using namespace boost::timer;
 using namespace kgraph;
-
-namespace po = boost::program_options; 
 
 typedef KGRAPH_VALUE_TYPE value_type;
 
@@ -32,55 +27,28 @@ int main (int argc, char *argv[]) {
     string data_path;
     string input_path;
     string output_path;
-    unsigned prune;
-    unsigned D;
-    unsigned skip;
-    unsigned gap;
+    unsigned prune = PRUNE_LEVEL_1 & PRUNE_LEVEL_2;
+    unsigned D = 0, skip = 0, gap = 0;
+    bool raw = false;
 
-    bool lshkit = true;
+    CLI::App app{"Prune a KGraph index"};
+    app.add_option("data,--data", data_path, "Input data path");
+    app.add_option("input,--input", input_path, "Input index path");
+    app.add_option("output,--output", output_path, "Output index path");
+    app.add_option("--prune", prune, "Pruning level")->capture_default_str();
+    app.option_defaults()->group("Expert options");
+    app.add_option("-D,--dim", D, "Vector dimension")->check(CLI::PositiveNumber);
+    app.add_option("--skip", skip, "Bytes to skip at the start of the file")->capture_default_str();
+    app.add_option("--gap", gap, "Bytes between vectors")->capture_default_str();
+    app.add_flag("--raw", raw, "Read raw binary data (requires -D)");
+    CLI11_PARSE(app, argc, argv);
 
-    po::options_description desc_visible("General options");
-    desc_visible.add_options()
-    ("help,h", "produce help message.")
-    ("data", po::value(&data_path), "input path")
-    ("input", po::value(&input_path), "input index path")
-    ("output", po::value(&output_path), "output index path")
-    ("prune", po::value(&prune)->default_value(PRUNE_LEVEL_1 & PRUNE_LEVEL_2), "prune level")
-    ;
-
-    po::options_description desc_hidden("Expert options");
-    desc_hidden.add_options()
-    ("dim,D", po::value(&D), "dimension, see format")
-    ("skip", po::value(&skip)->default_value(0), "see format")
-    ("gap", po::value(&gap)->default_value(0), "see format")
-    ("raw", "read raw binary file, need to specify D.")
-    ;
-
-    po::options_description desc("Allowed options");
-    desc.add(desc_visible).add(desc_hidden);
-
-    po::positional_options_description p;
-    p.add("data", 1);
-    p.add("input", 1);
-    p.add("output", 1);
-
-    po::variables_map vm; 
-    po::store(po::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
-    po::notify(vm); 
-
-    if (vm.count("raw") == 1) {
-        lshkit = false;
-    }
-
-    if (vm.count("help")
-            || vm.count("input") == 0) {
-        cout << "Usage: prune [OTHER OPTIONS]... DATA INPUT [OUTPUT]" << endl;
-        cout << desc_visible << endl;
-        cout << desc_hidden << endl;
+    if (data_path.empty() || input_path.empty() || (raw && !D)) {
+        cout << app.help();
         return 0;
     }
 
-    if (lshkit) {
+    if (!raw) {
         static const unsigned LSHKIT_HEADER = 3;
         ifstream is(data_path.c_str(), ios::binary);
         unsigned header[LSHKIT_HEADER]; /* entry size, row, col */

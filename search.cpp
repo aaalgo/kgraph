@@ -14,67 +14,44 @@
 #include <iostream>
 #include <boost/timer/progress_display.hpp>
 #include <boost/timer/timer.hpp>
-#include <boost/program_options.hpp>
+#include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
 
 using namespace std;
-using namespace boost;
 using namespace kgraph;
-namespace po = boost::program_options; 
-
 typedef KGRAPH_VALUE_TYPE value_type;
 
 int main (int argc, char *argv[]) {
-    vector<string> params;
     string input_path;
     string index_path;
     string query_path;
     string output_path;
     string init_path;
     string eval_path;
-    unsigned K, M, P, S, T;
+    unsigned K = default_K, P = default_P;
+    unsigned M = default_M, S = default_S, T = default_T;
+    bool linear = false, l2norm = false;
 
-    po::options_description desc_visible("General options");
-    desc_visible.add_options()
-    ("help,h", "produce help message.")
-    ("version,v", "print version number.")
-    ("data", po::value(&input_path), "input path")
-    ("index", po::value(&index_path), "index path")
-    ("query", po::value(&query_path), "query path")
-    ("output", po::value(&output_path), "output path")
-    ("init", po::value(&init_path), "init path")
-    ("eval", po::value(&eval_path), "eval path")
-    (",K", po::value(&K)->default_value(default_K), "")
-    (",M", po::value(&M)->default_value(default_M), "")
-    (",P", po::value(&P)->default_value(default_P), "")
-    (",S", po::value(&S)->default_value(default_S), "")
-    (",T", po::value(&T)->default_value(default_T), "")
-    ("linear", "")
-    ("l2norm", "l2-normalize data, so as to mimic cosine similarity")
-    ;
+    CLI::App app{"Search a KGraph index"};
+    app.set_version_flag("-v,--version", string("KGraph version ") + KGraph::version());
+    app.add_option("data,--data", input_path, "Input data path");
+    app.add_option("index,--index", index_path, "Input index path");
+    app.add_option("query,--query", query_path, "Query path");
+    app.add_option("output,--output", output_path, "Output path");
+    app.add_option("--init", init_path, "Initial neighbors");
+    app.add_option("--eval", eval_path, "Ground truth path");
+    app.add_option("-K", K, "Number of nearest neighbors")->capture_default_str();
+    app.add_option("-P", P, "Search pool size")->capture_default_str();
+    app.add_option("-M", M, "Neighbor limit")->capture_default_str();
+    app.add_option("-S", S, "Search step size")->capture_default_str();
+    app.add_option("-T", T, "Number of trials")->capture_default_str();
+    app.add_flag("--linear", linear, "Use exhaustive search");
+    app.add_flag("--l2norm", l2norm, "L2-normalize vectors for cosine similarity");
+    CLI11_PARSE(app, argc, argv);
 
-    po::options_description desc("Allowed options");
-    desc.add(desc_visible);
-
-    po::positional_options_description p;
-    p.add("data", 1);
-    p.add("index", 1);
-    p.add("query", 1);
-    p.add("output", 1);
-
-    po::variables_map vm; 
-    po::store(po::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
-    po::notify(vm); 
-
-    if (vm.count("version")) {
-        cout << "KGraph version " << KGraph::version() << endl;
-        return 0;
-    }
-
-    if (vm.count("help") || vm.count("data") == 0 || vm.count("index") == 0 || vm.count("query") == 0) {
-        cout << "search <data> <index> <query> [output]" << endl;
-        cout << desc_visible << endl;
+    if (input_path.empty() || query_path.empty() || index_path.empty()) {
+        cout << app.help();
         return 0;
     }
 
@@ -95,7 +72,7 @@ int main (int argc, char *argv[]) {
         init = result.dim();
         BOOST_VERIFY(init >= K);
     }
-    if (vm.count("l2norm")) {
+    if (l2norm) {
         cerr << "L2-normalizing data..." << endl;
         data.normalize2();
         query.normalize2();
@@ -104,7 +81,7 @@ int main (int argc, char *argv[]) {
     float recall = 0;
     float cost = 0;
     float time = 0;
-    if (vm.count("linear")) {
+    if (linear) {
         result.resize(query.size(), K);
         boost::timer::progress_display progress(query.size(), cerr);
         {   // to ensure auto_cpu_timer destruct before "time" computation

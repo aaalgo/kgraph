@@ -13,17 +13,13 @@
 #include <type_traits>
 #include <iostream>
 #include <boost/timer/timer.hpp>
-#include <boost/format.hpp>
-#include <boost/program_options.hpp>
+#include <CLI/CLI.hpp>
 #include "kgraph.h"
 #include "kgraph-data.h"
 
 using namespace std;
-using namespace boost;
 using namespace boost::timer;
 using namespace kgraph;
-
-namespace po = boost::program_options; 
 
 typedef KGRAPH_VALUE_TYPE value_type;
 
@@ -31,70 +27,39 @@ int main (int argc, char *argv[]) {
     string data_path;
     string output_path;
     KGraph::IndexParams params;
-    unsigned D;
-    unsigned skip;
-    unsigned gap;
-    unsigned synthetic;
-    float noise;
+    unsigned D = 0, skip = 0, gap = 0, synthetic = 0;
+    float noise = 0;
+    bool raw = false, l2norm = false;
 
-    bool lshkit = true;
+    CLI::App app{"Build a KGraph index"};
+    app.set_version_flag("-v,--version", string("KGraph version ") + KGraph::version());
+    app.add_option("data,--data", data_path, "Input data path");
+    app.add_option("output,--output", output_path, "Output index path");
+    app.add_option("-K", params.K, "Number of nearest neighbors")->capture_default_str();
+    app.add_option("-C,--controls", params.controls, "Number of control points")->capture_default_str();
 
-    po::options_description desc_visible("General options");
-    desc_visible.add_options()
-    ("help,h", "produce help message.")
-    ("version,v", "print version information.")
-    ("data", po::value(&data_path), "input path")
-    ("output", po::value(&output_path), "output path")
-    (",K", po::value(&params.K)->default_value(default_K), "number of nearest neighbor")
-    ("controls,C", po::value(&params.controls)->default_value(default_controls), "number of control pounsigneds")
-    ;
+    app.option_defaults()->group("Expert options");
+    app.add_option("-I,--iterations", params.iterations, "Maximum iterations")->capture_default_str();
+    app.add_option("-S", params.S, "Sample size")->capture_default_str();
+    app.add_option("-R", params.R, "Reverse neighbor limit")->capture_default_str();
+    app.add_option("-L", params.L, "Neighbor pool size")->capture_default_str();
+    app.add_option("--delta", params.delta, "Update threshold")->capture_default_str();
+    app.add_option("--recall", params.recall, "Target recall")->capture_default_str();
+    app.add_option("--prune", params.prune, "Pruning level")->capture_default_str();
+    app.add_option("--reverse", params.reverse, "Reverse edge setting")->capture_default_str();
+    app.add_option("--noise", noise, "Gaussian noise scale")->capture_default_str();
+    app.add_option("--seed", params.seed, "Random seed")->capture_default_str();
+    app.add_option("-D,--dim", D, "Vector dimension")->check(CLI::PositiveNumber);
+    app.add_option("--skip", skip, "Bytes to skip at the start of the file")->capture_default_str();
+    app.add_option("--gap", gap, "Bytes between vectors")->capture_default_str();
+    app.add_flag("--raw", raw, "Read raw binary data (requires -D)");
+    app.add_option("--synthetic", synthetic, "Generate this many points (requires -D)")->capture_default_str();
+    app.add_flag("--l2norm", l2norm, "L2-normalize vectors for cosine similarity");
+    CLI11_PARSE(app, argc, argv);
 
-    po::options_description desc_hidden("Expert options");
-    desc_hidden.add_options()
-    ("iterations,I", po::value(&params.iterations)->default_value(default_iterations), "")
-    (",S", po::value(&params.S)->default_value(default_S), "")
-    (",R", po::value(&params.R)->default_value(default_R), "")
-    (",L", po::value(&params.L)->default_value(default_L), "")
-    ("delta", po::value(&params.delta)->default_value(default_delta), "")
-    ("recall", po::value(&params.recall)->default_value(default_recall), "")
-    ("prune", po::value(&params.prune)->default_value(default_prune), "")
-    ("reverse", po::value(&params.reverse)->default_value(default_reverse), "")
-    ("noise", po::value(&noise)->default_value(0), "noise")
-    ("seed", po::value(&params.seed)->default_value(default_seed), "")
-    ("dim,D", po::value(&D), "dimension, see format")
-    ("skip", po::value(&skip)->default_value(0), "see format")
-    ("gap", po::value(&gap)->default_value(0), "see format")
-    ("raw", "read raw binary file, need to specify D.")
-    ("synthetic", po::value(&synthetic)->default_value(0), "generate synthetic data, for performance evaluation only, specify number of points")
-    ("l2norm", "l2-normalize data, so as to mimic cosine similarity")
-    ;
-
-    po::options_description desc("Allowed options");
-    desc.add(desc_visible).add(desc_hidden);
-
-    po::positional_options_description p;
-    p.add("data", 1);
-    p.add("output", 1);
-
-    po::variables_map vm; 
-    po::store(po::command_line_parser(argc, argv).options(desc).positional(p).run(), vm);
-    po::notify(vm); 
-
-    if (vm.count("raw") == 1) {
-        lshkit = false;
-    }
-
-    if (vm.count("version")) {
-        cout << "KGraph version " << KGraph::version() << endl;
-        return 0;
-    }
-
-    if (vm.count("help")
-            || (synthetic && (vm.count("dim") == 0 || vm.count("data")))
-            || (!synthetic && (vm.count("data") == 0 || (vm.count("dim") == 0 && !lshkit)))) {
-        cout << "Usage: index [OTHER OPTIONS]... INPUT [OUTPUT]" << endl;
-        cout << desc_visible << endl;
-        cout << desc_hidden << endl;
+    if ((synthetic && (!D || !data_path.empty())) ||
+        (!synthetic && (data_path.empty() || (raw && !D)))) {
+        cout << app.help();
         return 0;
     }
 
@@ -102,7 +67,7 @@ int main (int argc, char *argv[]) {
         params.S = params.K;
     }
 
-    if (lshkit && (synthetic == 0)) {   // read dimension information from the data file
+    if (!raw && (synthetic == 0)) {   // read dimension information from the data file
         static const unsigned LSHKIT_HEADER = 3;
         ifstream is(data_path.c_str(), ios::binary);
         unsigned header[LSHKIT_HEADER]; /* entry size, row, col */
@@ -160,7 +125,7 @@ int main (int argc, char *argv[]) {
             }
         }
     }
-    if (vm.count("l2norm")) {
+    if (l2norm) {
         cerr << "L2-normalizing data..." << endl;
         data.normalize2();
     }
