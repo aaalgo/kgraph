@@ -1,6 +1,18 @@
 KGraph: A Library for Approximate Nearest Neighbor Search
 =========================================================
 
+# Change Log
+
+**KGraph Classic** — Commit [`7c84503`](https://github.com/aaalgo/kgraph/tree/7c84503b990522dbc26cae2a20651760051bb336)
+is the last revision before work began to remove the Boost dependency
+and for performance improvements.
+To reproduce earlier results with the Boost-based implementation, check out
+this revision and follow its build instructions.
+
+```sh
+git checkout --detach 7c84503b990522dbc26cae2a20651760051bb336
+```
+
 # Introduction
 
 KGraph is a library for k-nearest neighbor (k-NN) graph construction and
