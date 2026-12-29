@@ -53,7 +53,7 @@ release:	all
 	#tar zcf $(RELEASE).tar.gz $(RELEASE)
 
 $(PROGS) $(EXTRA_PROGS):	%:	%.cpp $(HEADERS) $(COMMON)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(LDLIBS)
+	$(CXX) $(CXXFLAGS) -I3rd/CLI11/include $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(LDLIBS)
 
 $(FLANN_PROGS):	%:	%.cpp $(HEADERS) $(COMMON)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(FLANN_LIBS) $(LDLIBS)
