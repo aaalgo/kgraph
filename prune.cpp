@@ -12,13 +12,12 @@
 #include <iomanip>
 #include <iostream>
 #include <type_traits>
-#include <boost/timer/timer.hpp>
+#include "kgraph-timer.h"
 #include <CLI/CLI.hpp>
 #include "kgraph.h"
 #include "kgraph-data.h"
 
 using namespace std;
-using namespace boost::timer;
 using namespace kgraph;
 
 typedef KGRAPH_VALUE_TYPE value_type;
@@ -68,8 +67,9 @@ int main (int argc, char *argv[]) {
     KGraph *kgraph = KGraph::create(); //(oracle, params, &info);
     kgraph->load(input_path.c_str());
     {
-        auto_cpu_timer timer;
+        WallTimer timer;
         kgraph->prune(oracle, prune);
+        cerr << timer.seconds() << "s wall" << endl;
     }
     if (output_path.size()) {
         kgraph->save(output_path.c_str());

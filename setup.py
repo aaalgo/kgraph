@@ -17,7 +17,6 @@ include_dirs = [np.get_include(),
         '3rd/xtensor-python/include']
 library_dirs = []
 libraries = [
-        'boost_timer',
         'openblas',
         'gomp']
 

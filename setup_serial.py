@@ -14,9 +14,6 @@ include_dirs = [np.get_include(),
         '3rd/xtensor/include',
         '3rd/xtensor-python/include']
 library_dirs = []
-libraries = [
-        'boost_timer'
-        ]
 
 ext = Extension('pykgraph',
         define_macros=[('KGRAPH_SERIAL_MODULE', '1')],
@@ -24,7 +21,6 @@ ext = Extension('pykgraph',
         extra_compile_args = ['-std=c++17', '-O3', '-g', '-Wno-sign-compare', '-Wno-parentheses', '-DDEBUG', '-Wno-narrowing', '-Wno-attributes', '-Wno-unknown-pragmas'],
         include_dirs = include_dirs,
         library_dirs = library_dirs,
-        libraries = libraries,
         sources = ['python-api.cpp', 'kgraph.cpp', 'metric.cpp']
         )
 

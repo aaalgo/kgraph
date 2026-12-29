@@ -11,7 +11,7 @@
 #include <cctype>
 #include <type_traits>
 #include <iostream>
-#include <boost/timer/timer.hpp>
+#include "kgraph-timer.h"
 #include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
@@ -62,7 +62,7 @@ int main (int argc, char *argv[]) {
             });
     float recall = 0;
     float cost = 0;
-    float time = 0;
+    double time = 0;
 
     result.resize(query.size(), K);
     KGraph::SearchParams params;
@@ -74,7 +74,7 @@ int main (int argc, char *argv[]) {
         kgraph->build(oracle, params, NULL);
     }
 
-    boost::timer::auto_cpu_timer timer;
+    WallTimer timer;
     cerr << "Searching..." << endl;
 
 #pragma omp parallel for reduction(+:cost)
@@ -84,7 +84,7 @@ int main (int argc, char *argv[]) {
         cost += info.cost;
     }
     cost /= query.size();
-    time = timer.elapsed().wall / 1e9;
+    time = timer.seconds();
     delete kgraph;
     if (eval_path.size()) {
         Matrix<unsigned> gs;

@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <iostream>
 #include <boost/timer/progress_display.hpp>
-#include <boost/timer/timer.hpp>
+#include "kgraph-timer.h"
 #include <CLI/CLI.hpp>
 #include <kgraph.h>
 #include <kgraph-data.h>
@@ -80,20 +80,18 @@ int main (int argc, char *argv[]) {
     MatrixOracle<value_type, metric::l2sqr> oracle(data);
     float recall = 0;
     float cost = 0;
-    float time = 0;
+    double time = 0;
     if (linear) {
         result.resize(query.size(), K);
         boost::timer::progress_display progress(query.size(), cerr);
-        {   // to ensure auto_cpu_timer destruct before "time" computation
-            boost::timer::auto_cpu_timer timer;
+        WallTimer timer;
 #pragma omp parallel for
-            for (unsigned i = 0; i < query.size(); ++i) {
-                oracle.query(query[i]).search(K, default_epsilon, result[i]);
+        for (unsigned i = 0; i < query.size(); ++i) {
+            oracle.query(query[i]).search(K, default_epsilon, result[i]);
 #pragma omp critical
-                ++progress;
-            }
-            time = timer.elapsed().wall / 1e9;
+            ++progress;
         }
+        time = timer.seconds();
         cost = 1.0;
     }
     else {
@@ -109,18 +107,16 @@ int main (int argc, char *argv[]) {
         kgraph->load(index_path.c_str());
         cerr << "Searching..." << endl;
         boost::timer::progress_display progress(query.size(), cerr);
-        {
-            boost::timer::auto_cpu_timer timer;
+        WallTimer timer;
 #pragma omp parallel for reduction(+:cost)
-            for (unsigned i = 0; i < query.size(); ++i) {
-                KGraph::SearchInfo info;
-                kgraph->search(oracle.query(query[i]), params, result[i], &info);
+        for (unsigned i = 0; i < query.size(); ++i) {
+            KGraph::SearchInfo info;
+            kgraph->search(oracle.query(query[i]), params, result[i], &info);
 #pragma omp critical
-                ++progress;
-                cost += info.cost;
-            }
-            time = timer.elapsed().wall / 1e9;
+            ++progress;
+            cost += info.cost;
         }
+        time = timer.seconds();
         cost /= query.size();
         //cerr << "Cost: " << cost << endl;
         delete kgraph;

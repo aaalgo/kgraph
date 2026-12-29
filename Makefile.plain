@@ -6,14 +6,14 @@ VERSION=$(shell git describe --always)
 BUILD_INFO=-DKGRAPH_VERSION=$(VERSION) -DKGRAPH_BUILD_ID=$(BUILD_ID) -DKGRAPH_BUILD_NUMBER=$(BUILD_NUMBER)
 CXXFLAGS+=$(BUILD_INFO) -fPIC -Wall -g -std=c++11 -I. -I3rd/xsimd/include $(OPENMP) $(OPT) $(ARCH)
 LDFLAGS+=$(OPENMP) -static
-LDLIBS+=-lboost_timer -lboost_chrono -lgomp -lm -lrt
+LDLIBS+=-lgomp -lm -lrt
 #FLANN_LIBS+=-lflann_cpp_s -lflann_s
 NABO_LIBS+=-lnabo
 
 .PHONY:	all python clean release deps-ubuntu
 
 COMMON=kgraph.o
-HEADERS=kgraph.h kgraph-data.h 
+HEADERS=kgraph.h kgraph-data.h
 #PROGS=resave index search prune split fvec2lshkit txt2lshkit reverse
 PROGS=index search prune
 EXTRA_PROGS=test
@@ -26,10 +26,10 @@ all:	libkgraph.a libkgraph.so $(PROGS) $(EXTRA_PROGS)
 flann:	$(FANN_PROGS)
 
 deps-ubuntu:
-	apt-get install -y libboost-timer-dev libboost-chrono-dev
+	apt-get install -y libboost-dev
 
 RELEASE=kgraph-release
-RELEASE_SRC=Makefile LICENSE kgraph.h kgraph-data.h index.cpp prune.cpp search.cpp
+RELEASE_SRC=Makefile LICENSE kgraph.h kgraph-data.h kgraph-timer.h index.cpp prune.cpp search.cpp
 RELEASE_BIN=libkgraph.a libkgraph.so $(PROGS) #$(FLANN_PROGS)
 
 python:
@@ -51,13 +51,13 @@ release:	all
 	cp -r python $(RELEASE)/
 	#tar zcf $(RELEASE).tar.gz $(RELEASE)
 
-$(PROGS) $(EXTRA_PROGS) split resave:	%:	%.cpp $(HEADERS) $(COMMON)
+$(PROGS) $(EXTRA_PROGS) split resave:	%:	%.cpp $(HEADERS) kgraph-timer.h $(COMMON)
 	$(CXX) $(CXXFLAGS) -I3rd/CLI11/include $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(LDLIBS)
 
-$(FLANN_PROGS):	%:	%.cpp $(HEADERS) $(COMMON)
+$(FLANN_PROGS):	%:	%.cpp $(HEADERS) kgraph-timer.h $(COMMON)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(FLANN_LIBS) $(LDLIBS)
 
-$(NABO_PROGS):	%:	%.cpp $(HEADERS) $(COMMON)
+$(NABO_PROGS):	%:	%.cpp $(HEADERS) kgraph-timer.h $(COMMON)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $*.cpp $(COMMON) $(NABO_LIBS) $(LDLIBS)
 
 libkgraph.so:	$(COMMON)
@@ -66,7 +66,7 @@ libkgraph.so:	$(COMMON)
 libkgraph.a:	$(COMMON)
 	ar rvs $@ $^
 
-%.o:	%.cpp $(HEADERS)
+%.o:	%.cpp $(HEADERS) kgraph-timer.h
 	$(CXX) $(CXXFLAGS) -c $*.cpp 
 
 clean:

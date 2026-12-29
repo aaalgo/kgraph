@@ -20,7 +20,7 @@ static char const *kgraph_version = STRINGIFY(KGRAPH_VERSION) "-" STRINGIFY(KGRA
 #include <fstream>
 #include <random>
 #include <algorithm>
-#include <boost/timer/timer.hpp>
+#include "kgraph-timer.h"
 #include <boost/accumulators/accumulators.hpp>
 #include <boost/accumulators/statistics/stats.hpp>
 #include <boost/accumulators/statistics/mean.hpp>
@@ -884,7 +884,7 @@ public:
             : oracle(o), params(p), pinfo(r), nhoods(o.size()), n_comps(0)
         {
             no_dist = false;
-            boost::timer::cpu_timer timer;
+            WallTimer timer;
             //params.check();
             unsigned N = oracle.size();
             if (N <= params.K) throw runtime_error("K larger than dataset size");
@@ -945,7 +945,6 @@ public:
                     info.recall = mean(recall);
                     info.accuracy = mean(accuracy);
                     info.M = mean(M);
-                    auto times = timer.elapsed();
                     if (verbosity > 0) {
                         cerr << "iteration: " << info.iterations
                              << " recall: " << info.recall
@@ -953,7 +952,7 @@ public:
                              << " cost: " << info.cost
                              << " M: " << info.M
                              << " delta: " << info.delta
-                             << " time: " << times.wall / 1e9
+                             << " time: " << timer.seconds()
                              << " one-recall: " << mean(one_recall)
                              << " one-ratio: " << mean(one_approx) / mean(one_exact)
                              << endl;
