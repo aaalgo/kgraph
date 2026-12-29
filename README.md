@@ -3,6 +3,10 @@ KGraph: A Library for Approximate Nearest Neighbor Search
 
 # Change Log
 
+**Boost compatibility on Ubuntu** — Commit [`7cce984`](https://github.com/aaalgo/kgraph/commit/7cce984df9011ce73c1f2a94f62f3a7d192c85bf)
+fixed build failures with Boost 1.90 on recent Ubuntu releases. Both CMake
+and `Makefile.plain` builds were verified on Ubuntu 26.04.1 LTS.
+
 **KGraph Classic** — Commit [`7c84503`](https://github.com/aaalgo/kgraph/tree/7c84503b990522dbc26cae2a20651760051bb336)
 is the last revision before work began to remove the Boost dependency
 and for performance improvements.
