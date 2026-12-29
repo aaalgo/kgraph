@@ -409,7 +409,11 @@ public:
     }
 };
 
+#ifdef KGRAPH_SERIAL_MODULE
+PYBIND11_MODULE(pykgraph, module)
+#else
 PYBIND11_MODULE(kgraph, module)
+#endif
 {
 #define STRINGIFY(x) STRINGIFY_HELPER(x)
 #define STRINGIFY_HELPER(x) #x

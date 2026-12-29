@@ -9,6 +9,7 @@ from setuptools.command.build_ext import build_ext
 include_dirs = [np.get_include(),
         '/usr/local/include',
         '3rd/pybind11/include',
+        '3rd/xsimd/include',
         '3rd/xtl/include',
         '3rd/xtensor/include',
         '3rd/xtensor-python/include']
@@ -18,6 +19,7 @@ libraries = [
         ]
 
 ext = Extension('pykgraph',
+        define_macros=[('KGRAPH_SERIAL_MODULE', '1')],
         language = 'c++',
         extra_compile_args = ['-std=c++17', '-O3', '-g', '-Wno-sign-compare', '-Wno-parentheses', '-DDEBUG', '-Wno-narrowing', '-Wno-attributes', '-Wno-unknown-pragmas'],
         include_dirs = include_dirs,
